@@ -1,0 +1,62 @@
+async function submitRegistration() {
+  // Show submitting
+  const btn = document.querySelector('#submitBtn');
+  btn.disabled = true;
+  btn.innerText = "Submitting...";
+
+  // Generate unique 4-digit registration number
+  const regNum = Math.floor(1000 + Math.random() * 9000).toString();
+
+  // Get form values
+  const fullName = document.getElementById('fullName').value;
+  const gender = document.getElementById('gender').value;
+  const phone = document.getElementById('phone').value;
+  const email = document.getElementById('email').value;
+  const address = document.getElementById('address').value;
+  const idType = document.getElementById('idType').value;
+  const idNumber = document.getElementById('idNumber').value;
+  const dateOfLiving = document.getElementById('dateOfLiving').value;
+  const guests = document.getElementById('guests').value;
+  const rent = document.getElementById('rent').value;
+  const advance = document.getElementById('advance').value;
+  const meter = document.getElementById('meter').value;
+
+  // File uploads (optional)
+  const aadhaarFile = document.getElementById('aadhaarUpload').files[0];
+  const signatureFile = document.getElementById('signatureUpload').files[0];
+
+  let aadhaarURL = "";
+  let signatureURL = "";
+
+  try {
+    if(aadhaarFile) {
+      const aadRef = firebase.storage().ref('aadhaar/' + regNum + '_' + aadhaarFile.name);
+      await aadRef.put(aadhaarFile);
+      aadhaarURL = await aadRef.getDownloadURL();
+    }
+
+    if(signatureFile) {
+      const signRef = firebase.storage().ref('signature/' + regNum + '_' + signatureFile.name);
+      await signRef.put(signatureFile);
+      signatureURL = await signRef.getDownloadURL();
+    }
+
+    // Save data to Firebase Realtime Database
+    await firebase.database().ref('registrations/' + regNum).set({
+      fullName, gender, phone, email, address, idType, idNumber,
+      dateOfLiving, guests, rent, advance, meter,
+      aadhaarURL, signatureURL
+    });
+
+    // Show next page with registration number
+    document.getElementById('regNumber').innerText = regNum;
+    showPage('registrationConfirm');
+
+  } catch(error) {
+    console.error(error);
+    alert("Error saving data: " + error.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerText = "Submit Details";
+  }
+}
